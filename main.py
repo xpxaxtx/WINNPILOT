@@ -14,16 +14,16 @@ API_URL = f"https://api.airtable.com/v0/{BASE_ID}/{TABLE_ID}"
 HEADERS = {"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"}
 
 SUCHBEGRIFFE = [
-    "site:instagram.com/p/ Gewinnspiel",
-    "site:instagram.com/reel/ Gewinnspiel",
-    "site:instagram.com/p/ Verlosung",
-    "site:instagram.com/reel/ Verlosung",
-    "site:instagram.com/p/ Giveaway Deutschland",
-    "site:instagram.com/reel/ Giveaway Deutschland",
-    'site:instagram.com/p/ "zu gewinnen"',
-    'site:instagram.com/reel/ "zu gewinnen"',
-    "site:instagram.com/p/ Gewinnspiel Saarland",
-    "site:instagram.com/reel/ Gewinnspiel Deutschland",
+    '"Instagram Gewinnspiel" Deutschland',
+    '"Instagram Verlosung" Deutschland',
+    '"Instagram Giveaway" Deutschland',
+    'Gewinnspiel Instagram Teilnahme Kommentar',
+    'Verlosung Instagram folge like kommentiere',
+    'Instagram Gewinnspiel Saarland',
+    'Instagram Gewinnspiel Technik',
+    'Instagram Gewinnspiel Gutscheine',
+    'Instagram Gewinnspiel Reisen',
+    'Instagram Gewinnspiel Beauty',
 ]
 
 MONATE = {
