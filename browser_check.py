@@ -22,6 +22,22 @@ def main():
             print("Instagram-Seite erreichbar:", response.status if response else "keine HTTP-Antwort")
             print("Seitentitel:", page.title())
             print("Ziel-URL:", page.url)
+
+            search_page = context.new_page()
+            google = search_page.goto(
+                "https://www.google.com/search?q=site%3Ainstagram.com%2Fp%2F+Instagram+Gewinnspiel",
+                wait_until="domcontentloaded",
+                timeout=45000,
+            )
+            search_page.wait_for_timeout(3000)
+            links = search_page.locator('a[href*="instagram.com/p/"], a[href*="instagram.com/reel/"]').evaluate_all(
+                "(els) => els.map(a => ({href: a.href, text: (a.innerText || '').slice(0, 120)})).slice(0, 10)"
+            )
+            print("Google-Suche HTTP:", google.status if google else "keine HTTP-Antwort")
+            print("Google-Titel:", search_page.title())
+            print("Google-Instagram-Links:", len(links))
+            for link in links:
+                print("GOOGLE_TREFFER:", link["href"], link["text"])
         finally:
             browser.close()
 
