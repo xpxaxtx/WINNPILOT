@@ -119,7 +119,7 @@ def duckduckgo_suche(begriff):
 
 def google_suche(begriff):
     """Kostenloser zusätzlicher Suchweg über öffentlich indexierte Google-Ergebnisse."""
-    query = f'site:instagram.com/(p|reel)/ {begriff}'
+    query = f'(site:instagram.com/p OR site:instagram.com/reel) {begriff}'
     response = requests.get(
         "https://www.google.com/search",
         params={"q": query, "num": "20"},
