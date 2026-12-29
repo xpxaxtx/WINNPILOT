@@ -127,6 +127,12 @@ def google_suche(begriff):
         timeout=30,
     )
     print(f"Google HTTP: {response.status_code}, HTML: {len(response.text)} Zeichen")
+    print(
+        "Google-Diagnose:",
+        "Instagram-Nennungen=", response.text.lower().count("instagram.com"),
+        "Anker=", len(re.findall(r"<a\\b", response.text, re.IGNORECASE)),
+        "Captcha-Hinweis=", bool(re.search(r"unusual traffic|sorry|captcha|automated queries", response.text, re.IGNORECASE)),
+    )
     response.raise_for_status()
     treffer = []
     for match in re.finditer(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', response.text, re.IGNORECASE | re.DOTALL):
