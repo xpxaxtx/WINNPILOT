@@ -25,7 +25,12 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Python-Syntax prüfen
-        run: python -m py_compile main.py
+        run: python -m py_compile main.py browser_check.py
+
+      - name: Browserless-Verbindung prüfen
+        env:
+          BROWSERLESS_TOKEN: ${{ secrets.BROWSERLESS_TOKEN }}
+        run: python browser_check.py
 
       - name: WINNPILOT starten
         env:
