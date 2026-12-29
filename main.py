@@ -2,6 +2,9 @@
 import os
 import datetime
 import requests
+import xml.etree.ElementTree as ET
+from urllib.parse import urlparse, urlunparse
+from html import unescape
 
 TOKEN = os.getenv("AIRTABLE_TOKEN")
 BASE_ID = os.getenv("AIRTABLE_BASE_ID")
@@ -13,6 +16,13 @@ HEADERS = {
     "Authorization": f"Bearer {TOKEN}",
     "Content-Type": "application/json"
 }
+
+SUCHBEGRIFFE = [
+    'site:instagram.com/p/ Gewinnspiel Deutschland',
+    'site:instagram.com/reel/ Gewinnspiel',
+    'site:instagram.com/p/ Verlosung',
+    'site:instagram.com/reel/ Giveaway Deutschland'
+]
 
 
 def airtable_lesen():
@@ -39,38 +49,96 @@ def airtable_lesen():
     return records
 
 
-def speichere_gewinnspiel(daten):
-    link = daten.get("Instagram-Link", "").strip()
+def instagram_link(link):
+    try:
+        parsed = urlparse(link)
+        host = (parsed.hostname or "").lower()
 
-    if not link:
-        raise ValueError("Instagram-Link fehlt.")
+        if not (host == "instagram.com" or
+                host.endswith(".instagram.com")):
+            return None
 
-    vorhandene = airtable_lesen()
+        if not parsed.path.startswith(("/p/", "/reel/", "/tv/")):
+            return None
 
-    for record in vorhandene:
-        vorhandener_link = record.get("fields", {}).get(
-            "Instagram-Link", ""
-        )
+        return urlunparse((
+            "https", "www.instagram.com",
+            parsed.path.rstrip("/") + "/",
+            "", "", ""
+        ))
+    except Exception:
+        return None
 
-        if vorhandener_link.strip() == link:
-            print("Gewinnspiel bereits vorhanden:", link)
-            return False
 
-    response = requests.post(
-        API_URL,
-        headers=HEADERS,
-        json={"fields": daten},
+def bing_suche(begriff):
+    url = "https://www.bing.com/search"
+
+    response = requests.get(
+        url,
+        params={"format": "rss", "q": begriff},
+        headers={"User-Agent": "Mozilla/5.0"},
         timeout=30
     )
     response.raise_for_status()
 
-    print("Neues Gewinnspiel gespeichert:", link)
+    root = ET.fromstring(response.content)
+    treffer = []
+
+    for item in root.findall(".//item"):
+        titel = item.findtext("title", default="")
+        link = item.findtext("link", default="")
+        beschreibung = item.findtext("description", default="")
+
+        link = instagram_link(unescape(link))
+
+        if link:
+            treffer.append({
+                "titel": unescape(titel),
+                "link": link,
+                "beschreibung": unescape(beschreibung)
+            })
+
+    return treffer
+
+
+def neues_gewinnspiel_speichern(treffer, vorhandene_links):
+    link = treffer["link"]
+
+    if link in vorhandene_links:
+        print("Bereits vorhanden:", link)
+        return False
+
+    titel = treffer["titel"].strip() or "Instagram-Gewinnspiel"
+
+    felder = {
+        "Gewinnspiel": titel[:250],
+        "Instagram-Link": link,
+        "Gefunden am": datetime.date.today().isoformat(),
+        "KI-Prüfung": "Manuelle Prüfung nötig",
+        "Teilnahme-Status": "Neu",
+        "Notizen": (
+            "Automatisch über Bing gefunden. "
+            "Teilnahmebedingungen bitte manuell prüfen. "
+            + treffer["beschreibung"][:1000]
+        )
+    }
+
+    response = requests.post(
+        API_URL,
+        headers=HEADERS,
+        json={"fields": felder},
+        timeout=30
+    )
+    response.raise_for_status()
+
+    vorhandene_links.add(link)
+    print("NEU GESPEICHERT:", link)
     return True
 
 
 def hauptprogramm():
     print("================================")
-    print("WINNPILOT gestartet")
+    print("WINNPILOT GEWINNSPIEL-FINDER")
     print("Zeit:", datetime.datetime.now().isoformat())
     print("================================")
 
@@ -79,11 +147,35 @@ def hauptprogramm():
 
     records = airtable_lesen()
 
+    vorhandene_links = {
+        record.get("fields", {}).get("Instagram-Link", "").rstrip("/")
+        for record in records
+    }
+
     print("Airtable verbunden.")
-    print("Datensätze geladen:", len(records))
-    print("Doppelerkennung aktiviert.")
-    print("Speicherfunktion bereit.")
-    print("WINNPILOT-Datenprüfung abgeschlossen.")
+    print("Vorhandene Datensätze:", len(records))
+
+    anzahl_neu = 0
+
+    for begriff in SUCHBEGRIFFE:
+        print("Suche:", begriff)
+
+        try:
+            treffer = bing_suche(begriff)
+            print("Instagram-Treffer:", len(treffer))
+
+            for eintrag in treffer:
+                if neues_gewinnspiel_speichern(
+                    eintrag, vorhandene_links
+                ):
+                    anzahl_neu += 1
+
+        except Exception as error:
+            print("Suchfehler:", error)
+
+    print("================================")
+    print("Neue Gewinnspiele:", anzahl_neu)
+    print("WINNPILOT-Suche abgeschlossen.")
 
 
 if __name__ == "__main__":
