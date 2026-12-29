@@ -27,9 +27,9 @@ jobs:
       - name: Python-Syntax prüfen
         run: python -m py_compile main.py browser_check.py
 
-      - name: Remote-Browser-Verbindung prüfen
+      - name: Browserless-Verbindung prüfen
         env:
-          REMOTE_BROWSER_API_KEY: ${{ secrets.REMOTE_BROWSER_API_KEY }}
+          BROWSERLESS_TOKEN: ${{ secrets.BROWSERLESS_TOKEN }}
         run: python browser_check.py
 
       - name: WINNPILOT starten
