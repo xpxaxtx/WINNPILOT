@@ -83,9 +83,9 @@ def datum_iso(text):
     if not text:
         return None
     patterns = [
-        (r"\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b", "iso"),
-        (r"\\b(\\d{1,2})\\.\\s*(\\d{1,2})\\.\\s*(\\d{2,4})\\b", "de"),
-        (r"\\b(\\d{1,2})\\.\\s*(Januar|Februar|März|Maerz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\\s+(\\d{4})\\b", "month"),
+        (r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", "iso"),
+        (r"\b(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{2,4})\b", "de"),
+        (r"\b(\d{1,2})\.\s*(Januar|Februar|März|Maerz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+(\d{4})\b", "month"),
     ]
     for pattern, kind in patterns:
         match = re.search(pattern, text, re.IGNORECASE)
@@ -125,9 +125,9 @@ def gewinnspiel_screenen(eintrag):
     }
 
     gewinn_patterns = [
-        r"zu gewinnen\\s*[:\\-]?\\s*([^\\n.!?]{3,150})",
-        r"(?:gewinne|gewinnt|gewinnspiel|verlosung)\\s*[:\\-]?\\s*([^\\n.!?]{3,150})",
-        r"([^\\n.!?]{3,80})\\s+gewinnen",
+        r"zu gewinnen\s*[:\-]?\s*([^\n.!?]{3,150})",
+        r"(?:gewinne|gewinnt|gewinnspiel|verlosung)\s*[:\-]?\s*([^\n.!?]{3,150})",
+        r"([^\n.!?]{3,80})\s+gewinnen",
     ]
     for pattern in gewinn_patterns:
         match = re.search(pattern, kombi, re.IGNORECASE)
@@ -137,20 +137,20 @@ def gewinnspiel_screenen(eintrag):
 
     if re.search(r"teilnahmebedingungen|agb", lower):
         result["Teilnahmebedingungen"].append("Teilnahmebedingungen/AGB erwähnt")
-    if re.search(r"18\\+|ab\\s+\\d+\\s+jahren|volljährig", lower):
+    if re.search(r"18\+|ab\s+\d+\s+jahren|volljährig", lower):
         result["Teilnahmebedingungen"].append("Mögliche Altersbeschränkung")
     if re.search(r"deutschland|österreich|schweiz", lower):
         result["Teilnahmebedingungen"].append("Mögliche Länderbeschränkung")
-    if re.search(r"öffentliches\\s+profil|profil\\s+öffentlich|instagram-account", lower):
+    if re.search(r"öffentliches\s+profil|profil\s+öffentlich|instagram-account", lower):
         result["Teilnahmebedingungen"].append("Öffentliches Instagram-Profil möglicherweise erforderlich")
 
     checks = [
-        (r"\\b(folgen|follow|account folgen|dir folgen)\\b", "Folgen", "Folgen erforderlich"),
-        (r"\\b(like|gefällt mir|liken|herz)\\b", "Like", None),
-        (r"kommentier|\\bcomment\\b|schreib.*kommentar|hinterlass.*kommentar", "Kommentar", None),
-        (r"markier|\\btag\\b|freunde markieren|freund.*markier|benenn.*freund", "Freunde markieren", "Freunde markieren erforderlich"),
+        (r"\b(folgen|follow|account folgen|dir folgen)\b", "Folgen", "Folgen erforderlich"),
+        (r"\b(like|gefällt mir|liken|herz)\b", "Like", None),
+        (r"kommentier|\bcomment\b|schreib.*kommentar|hinterlass.*kommentar", "Kommentar", None),
+        (r"markier|\btag\b|freunde markieren|freund.*markier|benenn.*freund", "Freunde markieren", "Freunde markieren erforderlich"),
         (r"story teilen|in der story|story share|erwähne uns.*story", "Story teilen", "Story teilen erforderlich"),
-        (r"\\b(teilen|share|repost|reposten)\\b", "Teilen", None),
+        (r"\b(teilen|share|repost|reposten)\b", "Teilen", None),
     ]
     for pattern, label, flag in checks:
         if re.search(pattern, lower):
