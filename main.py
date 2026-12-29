@@ -16,14 +16,56 @@ HEADERS = {
 
 
 def airtable_lesen():
-    response = requests.get(
+    records = []
+    params = {"pageSize": 100}
+
+    while True:
+        response = requests.get(
+            API_URL,
+            headers=HEADERS,
+            params=params,
+            timeout=30
+        )
+        response.raise_for_status()
+
+        data = response.json()
+        records.extend(data.get("records", []))
+
+        if not data.get("offset"):
+            break
+
+        params["offset"] = data["offset"]
+
+    return records
+
+
+def speichere_gewinnspiel(daten):
+    link = daten.get("Instagram-Link", "").strip()
+
+    if not link:
+        raise ValueError("Instagram-Link fehlt.")
+
+    vorhandene = airtable_lesen()
+
+    for record in vorhandene:
+        vorhandener_link = record.get("fields", {}).get(
+            "Instagram-Link", ""
+        )
+
+        if vorhandener_link.strip() == link:
+            print("Gewinnspiel bereits vorhanden:", link)
+            return False
+
+    response = requests.post(
         API_URL,
         headers=HEADERS,
-        params={"pageSize": 100},
+        json={"fields": daten},
         timeout=30
     )
     response.raise_for_status()
-    return response.json().get("records", [])
+
+    print("Neues Gewinnspiel gespeichert:", link)
+    return True
 
 
 def hauptprogramm():
@@ -35,26 +77,13 @@ def hauptprogramm():
     if not TOKEN or not BASE_ID:
         raise RuntimeError("Airtable-Zugangsdaten fehlen.")
 
-    try:
-        records = airtable_lesen()
-        print("Airtable verbunden.")
-        print("Datensätze geladen:", len(records))
+    records = airtable_lesen()
 
-        for record in records:
-            felder = record.get("fields", {})
-            name = felder.get("Gewinnspiel", "Ohne Titel")
-            link = felder.get("Instagram-Link", "")
-
-            print("--------------------------------")
-            print("Gewinnspiel:", name)
-            print("Instagram-Link:", link)
-
-        print("--------------------------------")
-        print("WINNPILOT-Datenprüfung abgeschlossen.")
-
-    except requests.RequestException as error:
-        print("Airtable-Fehler:", error)
-        raise
+    print("Airtable verbunden.")
+    print("Datensätze geladen:", len(records))
+    print("Doppelerkennung aktiviert.")
+    print("Speicherfunktion bereit.")
+    print("WINNPILOT-Datenprüfung abgeschlossen.")
 
 
 if __name__ == "__main__":
