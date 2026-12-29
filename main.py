@@ -116,6 +116,35 @@ def duckduckgo_suche(begriff):
     return list(eindeutig.values())
 
 
+
+def google_suche(begriff):
+    """Kostenloser zusätzlicher Suchweg über öffentlich indexierte Google-Ergebnisse."""
+    query = f'site:instagram.com/(p|reel)/ {begriff}'
+    response = requests.get(
+        "https://www.google.com/search",
+        params={"q": query, "num": "20"},
+        headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"},
+        timeout=30,
+    )
+    print(f"Google HTTP: {response.status_code}, HTML: {len(response.text)} Zeichen")
+    response.raise_for_status()
+    treffer = []
+    for match in re.finditer(r'<a\\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', response.text, re.IGNORECASE | re.DOTALL):
+        href = unescape(match.group(1)).replace("&amp;", "&")
+        parsed = urlparse(href)
+        if parsed.path == "/url":
+            params = parse_qs(parsed.query)
+            href = (params.get("q") or params.get("url") or [href])[0]
+        link = normalisieren(href)
+        if not link:
+            continue
+        titel = re.sub(r"<[^>]+>", " ", match.group(2))
+        titel = re.sub(r"\\s+", " ", unescape(titel)).strip()
+        treffer.append({"titel": titel or "Instagram-Gewinnspiel", "link": link, "beschreibung": ""})
+    eindeutig = {item["link"]: item for item in treffer}
+    return list(eindeutig.values())
+
+
 def datum_iso(text):
     if not text:
         return None
@@ -280,9 +309,13 @@ def hauptprogramm():
             treffer = bing_suche(begriff)
             quelle = "Bing RSS"
             if not treffer:
-                print("Bing RSS: 0 Treffer - DuckDuckGo-Fallback wird versucht.")
+                print("Bing RSS: 0 Treffer - DuckDuckGo wird versucht.")
                 treffer = duckduckgo_suche(begriff)
                 quelle = "DuckDuckGo HTML"
+            if not treffer:
+                print("DuckDuckGo: 0 Treffer - Google wird versucht.")
+                treffer = google_suche(begriff)
+                quelle = "Google HTML"
             print(f"Treffer ({quelle}):", len(treffer))
             anzahl_treffer += len(treffer)
             for eintrag in treffer:
