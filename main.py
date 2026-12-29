@@ -18,10 +18,15 @@ HEADERS = {
 }
 
 SUCHBEGRIFFE = [
-    'site:instagram.com/p/ Gewinnspiel Deutschland',
-    'site:instagram.com/reel/ Gewinnspiel',
-    'site:instagram.com/p/ Verlosung',
-    'site:instagram.com/reel/ Giveaway Deutschland'
+    '"Instagram Gewinnspiel"',
+    '"Gewinnspiel Instagram Deutschland"',
+    '"Instagram Verlosung"',
+    '"Instagram Giveaway"',
+    '"Gewinne auf Instagram"',
+    '"Gewinnspiel Teilnahme Instagram"',
+    '"Jahresticket Gewinnspiel Instagram"',
+    '"Saarland Gewinnspiel Instagram"',
+    '"Deutschland Gewinnspiel Instagram"'
 ]
 
 
