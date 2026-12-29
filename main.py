@@ -4,7 +4,7 @@ import time
 import datetime
 import requests
 import xml.etree.ElementTree as ET
-from urllib.parse import urlparse, urlunparse
+from urllib.parse import urlparse, urlunparse, parse_qs
 from html import unescape
 
 TOKEN = os.getenv("AIRTABLE_TOKEN")
@@ -77,6 +77,43 @@ def bing_suche(begriff):
         if link:
             treffer.append({"titel": titel, "link": link, "beschreibung": beschreibung})
     return treffer
+
+def duckduckgo_suche(begriff):
+    """Kostenloser Fallback, falls Bing RSS keine Instagram-Treffer liefert."""
+    response = requests.get(
+        "https://html.duckduckgo.com/html/",
+        params={"q": begriff + " site:instagram.com"},
+        headers={"User-Agent": "Mozilla/5.0 (compatible; WINNPILOT/1.0)"},
+        timeout=30,
+    )
+    response.raise_for_status()
+    html = response.text
+    treffer = []
+    # Die Ergebnislinks enthalten entweder direkte URLs oder DDG-Weiterleitungen.
+    for match in re.finditer(
+        r'<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>(.*?)</a>',
+        html,
+        re.IGNORECASE | re.DOTALL,
+    ):
+        href = unescape(match.group(1)).replace("&amp;", "&")
+        parsed = urlparse(href)
+        redirected = parse_qs(parsed.query).get("uddg", [])
+        ziel = unescape(redirected[0]) if redirected else href
+        link = normalisieren(ziel)
+        if not link:
+            continue
+        titel = re.sub(r"<[^>]+>", " ", match.group(2))
+        titel = re.sub(r"\\s+", " ", unescape(titel)).strip()
+        treffer.append({
+            "titel": titel or "Instagram-Gewinnspiel",
+            "link": link,
+            "beschreibung": "",
+        })
+    # Doppelte URLs innerhalb derselben Suchantwort entfernen.
+    eindeutig = {}
+    for item in treffer:
+        eindeutig[item["link"]] = item
+    return list(eindeutig.values())
 
 
 def datum_iso(text):
@@ -241,7 +278,12 @@ def hauptprogramm():
         print("Suche:", begriff)
         try:
             treffer = bing_suche(begriff)
-            print("Treffer:", len(treffer))
+            quelle = "Bing RSS"
+            if not treffer:
+                print("Bing RSS: 0 Treffer - DuckDuckGo-Fallback wird versucht.")
+                treffer = duckduckgo_suche(begriff)
+                quelle = "DuckDuckGo HTML"
+            print(f"Treffer ({quelle}):", len(treffer))
             anzahl_treffer += len(treffer)
             for eintrag in treffer:
                 if gewinnspiel_speichern(eintrag, vorhandene_links):
