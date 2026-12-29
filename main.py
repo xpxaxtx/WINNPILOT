@@ -103,7 +103,7 @@ def duckduckgo_suche(begriff):
         if not link:
             continue
         titel = re.sub(r"<[^>]+>", " ", match.group(2))
-        titel = re.sub(r"\\s+", " ", unescape(titel)).strip()
+        titel = re.sub(r"\s+", " ", unescape(titel)).strip()
         treffer.append({
             "titel": titel or "Instagram-Gewinnspiel",
             "link": link,
@@ -129,7 +129,7 @@ def google_suche(begriff):
     print(f"Google HTTP: {response.status_code}, HTML: {len(response.text)} Zeichen")
     response.raise_for_status()
     treffer = []
-    for match in re.finditer(r'<a\\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', response.text, re.IGNORECASE | re.DOTALL):
+    for match in re.finditer(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', response.text, re.IGNORECASE | re.DOTALL):
         href = unescape(match.group(1)).replace("&amp;", "&")
         parsed = urlparse(href)
         if parsed.path == "/url":
